@@ -5,9 +5,11 @@ from homeassistant.helpers import device_registry as dr, area_registry as ar, en
 from .const import DOMAIN, PLATFORMS, CONF_HOST, CONF_SCAN_INTERVAL, OPTION_AREAS
 from .api import DucoClient
 from .coordinator import DucoCoordinator
+from .frontend import async_register_card
 from .helpers import build_base_unique
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    await async_register_card(hass)
     host = entry.data[CONF_HOST]
     scan_interval = entry.data.get(CONF_SCAN_INTERVAL) or 30
     client = DucoClient(hass, host)

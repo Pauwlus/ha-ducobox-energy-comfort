@@ -131,3 +131,29 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## DucoBox Airflow Card
+
+The card is installed with the integration. After an update, restart Home Assistant, refresh the browser and add **DucoBox Airflow Card** from the card picker.
+
+```yaml
+type: custom:ducobox-airflow-card
+# all options below are optional
+device_id: ...            # required with more than one DucoBox
+language: nl              # nl or en
+animation: true
+compact: false
+show_zones: true
+show_fans: true
+show_bypass: true
+show_efficiency: true
+zones:                    # in node order
+  - name: Beneden
+    icon: sofa            # sofa or bed
+entities:                 # override: oda, sup, eta, eha, supfan, exhfan, bypass
+  oda: sensor.my_outdoor_temperature
+colors:                   # oda, sup, eta, eha
+  oda: "#38a8f5"
+```
+
+Limitations: zones show a percentage (the box reports no m³/h). BypassStatus is shown as a raw value. Heat recovery is an indication, shown only when extract air is at least 5 °C warmer than outdoor air.
