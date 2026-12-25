@@ -9,22 +9,16 @@
           "friendly_name": "Friendly device name",
           "scan_interval": "Scan interval (seconds)"
         }
+      },
+      "area_mapping": {
+        "title": "Assign areas"
       }
     },
     "error": {
       "cannot_connect": "Cannot connect to DucoBox"
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "data": {
-          "host": "Hostname or IP",
-          "friendly_name": "Friendly device name",
-          "scan_interval": "Scan interval (seconds)",
-          "create_node_controls": "Create node entities (controls & sensors)"
-        }
-      }
+    },
+    "abort": {
+      "already_configured": "This DucoBox is already configured"
     }
   }
 }

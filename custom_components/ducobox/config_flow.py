@@ -14,8 +14,10 @@ class DucoBoxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             host = user_input[CONF_HOST]
             name = user_input.get(CONF_FRIENDLY_NAME) or DEFAULT_NAME
             scan_interval = int(user_input.get(CONF_SCAN_INTERVAL) or DEFAULT_SCAN_INTERVAL)
+            self._async_abort_entries_match({CONF_HOST: host})
             client = DucoClient(self.hass, host)
             try:
+                await client.fetch_box_info()
                 nodes = await client.discover_nodes_by_range(NODE_RANGE_START, NODE_RANGE_END)
                 self._host = host; self._name = name; self._scan_interval = scan_interval; self._nodes = nodes
                 return await self.async_step_area_mapping()

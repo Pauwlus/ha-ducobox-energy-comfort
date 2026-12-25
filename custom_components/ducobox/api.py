@@ -4,11 +4,8 @@ import logging
 from yarl import URL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from .const import KNOWN_NODE_TYPES
 
 _LOGGER = logging.getLogger(__name__)
-
-ALIAS_MAP = {"UCRH": "UCHR"}
 
 class DucoClient:
     def __init__(self, hass: HomeAssistant, host: str) -> None:
@@ -23,20 +20,19 @@ class DucoClient:
     async def fetch_node_info(self, node: int) -> Dict[str, Any]:
         url = self._url("nodeinfoget")
         async with self._session.get(url, params={"node": node}, timeout=10) as resp:
-            _LOGGER.warning("DucoBox API: GET %s?node=%s -> %s", str(url), node, resp.status)
+            _LOGGER.debug("DucoBox API: GET %s?node=%s -> %s", str(url), node, resp.status)
             resp.raise_for_status()
             try:
                 data = await resp.json(content_type=None)
             except Exception:
                 text = await resp.text(); data = self._parse_kv(text)
         devtype = str(data.get("devtype") or "UNKN").upper()
-        devtype = ALIAS_MAP.get(devtype, devtype)
         data["devtype"] = devtype
         return data
     async def fetch_box_info(self) -> Dict[str, Any]:
         url = self._url("boxinfoget")
         async with self._session.get(url, timeout=10) as resp:
-            _LOGGER.warning("DucoBox API: GET %s -> %s", str(url), resp.status)
+            _LOGGER.debug("DucoBox API: GET %s -> %s", str(url), resp.status)
             resp.raise_for_status()
             try:
                 data = await resp.json(content_type=None)
@@ -44,6 +40,10 @@ class DucoClient:
                 text = await resp.text(); data = self._parse_kv(text)
         data.setdefault("devtype","BOX")
         return data
+    async def set_ventilation_state(self, node: int, state: str) -> None:
+        url = self._url("nodesetoperstate")
+        async with self._session.get(url, params={"node": node, "value": state}, timeout=10) as resp:
+            resp.raise_for_status()
     def _parse_kv(self, text: str) -> Dict[str, Any]:
         data: Dict[str, Any] = {}
         for line in text.splitlines():
@@ -56,16 +56,15 @@ class DucoClient:
             try:
                 info = await self.fetch_node_info(node)
             except Exception as ex:
-                _LOGGER.warning("DucoBox: node %s fetch failed: %s", node, ex)
+                _LOGGER.debug("DucoBox: node %s fetch failed: %s", node, ex)
                 continue
             devtype = str(info.get("devtype", "UNKN")).upper()
             location = (info.get("location") or info.get("room") or "").strip()
-            if devtype not in KNOWN_NODE_TYPES:
+            if devtype == "UNKN":
                 _LOGGER.debug("DucoBox: node %s not present (UNKN devtype)", node)
                 continue
             if len(location) < 2:
-                _LOGGER.debug("DucoBox: node %s rejected (invalid/empty location)", node)
-                continue
+                location = f"Node {node}"
             nodes.append({
                 "node": node,
                 "devtype": devtype,
