@@ -1,14 +1,17 @@
 {
   "domain": "ducobox",
   "name": "DucoBox",
-  "version": "0.2.7",
-  "documentation": "https://github.com/Pauwlus/ha-ducobox-energy-comfort",
-  "issue_tracker": "https://github.com/Pauwlus/ha-ducobox-energy-comfort/issues",
+  "categories": [
+    "climate.fans_ventilation"
+  ],
   "codeowners": [
     "@Pauwlus"
   ],
-  "iot_class": "local_polling",
+  "config_flow": true,
+  "documentation": "https://github.com/Pauwlus/ha-ducobox-energy-comfort",
   "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Pauwlus/ha-ducobox-energy-comfort/issues",
   "requirements": [],
-  "config_flow": true
+  "version": "0.5.0"
 }

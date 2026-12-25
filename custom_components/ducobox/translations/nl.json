@@ -9,22 +9,16 @@
           "friendly_name": "Vriendelijke apparaatnaam",
           "scan_interval": "Scaninterval (seconden)"
         }
+      },
+      "area_mapping": {
+        "title": "Ruimtes koppelen"
       }
     },
     "error": {
-      "cannot_connect": "Cannot connect to DucoBox"
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "data": {
-          "host": "Hostname or IP",
-          "friendly_name": "Friendly device name",
-          "scan_interval": "Scan interval (seconds)",
-          "create_node_controls": "Node-entiteiten maken (bediening & sensoren)"
-        }
-      }
+      "cannot_connect": "Kan geen verbinding maken met de DucoBox"
+    },
+    "abort": {
+      "already_configured": "Deze DucoBox is al ingesteld"
     }
   }
 }

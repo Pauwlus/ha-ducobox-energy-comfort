@@ -1,113 +1,81 @@
 
-import logging
-from homeassistant.components.sensor import SensorEntity
-from .const import (
-    DOMAIN,
-    NODE_TYPE_BOX,
-    NODE_TYPE_UCHR,
-    NODE_TYPE_UCRH,
-    NODE_TYPE_UCCO2,
-    NODE_TYPE_VLV,
-)
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from .const import DOMAIN, NODE_TYPE_BOX, NODE_TYPE_UCRH, NODE_TYPE_UCCO2, NODE_TYPE_VLV
 from .helpers import build_base_unique, sanitize, infer_location
 
-_LOGGER = logging.getLogger(__name__)
+PARALLEL_UPDATES = 0
+SENSORS_BY_TYPE = {
+    NODE_TYPE_BOX: ("trgt", "actl", "snsr", "state", "mode"),
+    NODE_TYPE_UCRH: ("temp", "rh", "snsr"),
+    NODE_TYPE_UCCO2: ("temp", "co2", "snsr"),
+    NODE_TYPE_VLV: ("trgt", "actl", "snsr", "state", "mode"),
+}
+UNITS = {"temp": "°C", "co2": "ppm", "rh": "%", "trgt": "%", "actl": "%", "snsr": "%"}
+# boxinfoget reports these in tenths of a degree
+TENTHS = ("TempODA", "TempSUP", "TempETA", "TempEHA")
+DEVICE_CLASSES = {
+    "temp": SensorDeviceClass.TEMPERATURE,
+    "co2": SensorDeviceClass.CO2,
+    "rh": SensorDeviceClass.HUMIDITY,
+    **{k.lower(): SensorDeviceClass.TEMPERATURE for k in TENTHS},
+}
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
+    coordinator = entry.runtime_data
     entities = []
 
-    nodes = getattr(coordinator, 'nodes', []) or []
-    for node in nodes:
+    for node in coordinator.nodes:
         node_id = node.get('node')
         info = (coordinator.data or {}).get(node_id, {})
         devtype = str(info.get("devtype") or node.get("devtype") or "NODE").upper()
-        # normalize alias
-        if devtype == NODE_TYPE_UCRH:
-            devtype = NODE_TYPE_UCHR
         subtype = info.get("subtype") or node.get("subtype")
         serial = info.get("serial") or node.get("serial")
         location = infer_location(info) if info else (node.get("location") or f"Node {node_id}")
         base_unique = build_base_unique(devtype, subtype, node_id, serial)
 
+        keys = []
         if devtype == NODE_TYPE_BOX:
             for cat in ("EnergyInfo", "EnergyFan"):
-                cat_dict = info.get(cat) or {}
-                keys = list(cat_dict.keys()) if isinstance(cat_dict, dict) else []
-                for k in keys:
-                    name = f"{location} {k}"
-                    entities.append(DucoBoxSensor(entry, coordinator, node_id, devtype, location, base_unique, k, name))
-            for k in ("temp", "co2", "rh", "trgt", "actl", "snsr", "state", "mode"):
-                name = f"{location} {k}"
-                entities.append(DucoBoxSensor(entry, coordinator, node_id, devtype, location, base_unique, k, name))
-        elif devtype in (NODE_TYPE_UCHR, NODE_TYPE_UCRH):
-            for k in ("temp", "rh", "snsr", "state"):
-                name = f"{location} {k}"
-                entities.append(DucoBoxSensor(entry, coordinator, node_id, devtype, location, base_unique, k, name))
-        elif devtype == NODE_TYPE_UCCO2:
-            for k in ("temp", "co2", "snsr"):
-                name = f"{location} {k}"
-                entities.append(DucoBoxSensor(entry, coordinator, node_id, devtype, location, base_unique, k, name))
-        elif devtype == NODE_TYPE_VLV:
-            for k in ("trgt", "actl", "snsr"):
-                name = f"{location} {k}"
-                entities.append(DucoBoxSensor(entry, coordinator, node_id, devtype, location, base_unique, k, name))
+                if isinstance(info.get(cat), dict):
+                    keys.extend(info[cat])
+        wanted = SENSORS_BY_TYPE.get(devtype, ("trgt", "actl", "snsr"))
+        keys.extend(k for k in wanted if k in info)
 
-    async_add_entities(entities, update_before_add=True)
+        for k in keys:
+            entities.append(DucoBoxSensor(coordinator, node_id, devtype, location, base_unique, k))
 
-class DucoBoxSensor(SensorEntity):
+    async_add_entities(entities)
+
+class DucoBoxSensor(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
-    def __init__(self, entry, coordinator, node_id, devtype, location, base_unique, item, name):
-        self._entry = entry; self._coordinator = coordinator
-        self._node_id = node_id; self._devtype = devtype; self._location = location
-        self._base_unique = base_unique; self._item = item
-        self._attr_name = name
+
+    def __init__(self, coordinator, node_id, devtype, location, base_unique, item):
+        super().__init__(coordinator)
+        self._node_id = node_id
+        self._item = item
+        self._attr_name = item
         self._attr_unique_id = f"{base_unique}_{sanitize(item)}"
-        self._attr_suggested_object_id = sanitize(item)
-        self._attr_device_info = {"identifiers": {(DOMAIN, f"device-{base_unique}")}, "manufacturer": "DUCO", "model": devtype, "name": self._device_name(devtype, location, node_id)}
-
-    @property
-    def native_unit_of_measurement(self):
-        key = str(self._item).lower()
-        if key in ("temp", "temperature"): return "°C"
-        if key in ("co2",): return "ppm"
-        if key in (
-            "rh", "humidity",           # already present
-            "trgt", "target",           # target setpoint (percentage)
-            "actl", "actual",           # actual output/position (percentage)
-            "snsr", "sensor", "actl_snsr"  # sensor reading (percentage)
-        ):
-            return "%"
-        return None
-
-    @property
-    def unique_id(self): return self._attr_unique_id
-
-    @property
-    def should_poll(self): return False
-
-    async def async_added_to_hass(self):
-        self.async_on_remove(self._coordinator.async_add_listener(self.async_write_ha_state))
-
-    def _device_name(self, devtype, location, node_id):
-        if devtype.upper() in ("UCHR", "UCCO2", "VLV"): return f"DucoBox node - {location}"
-        if devtype.upper() == "BOX": return f"DucoBox - {node_id}"
-        return f"DucoBox node - {location}"
-
-    @property
-    def name(self):
-        return self._attr_name
+        self._attr_device_class = DEVICE_CLASSES.get(item.lower())
+        self._attr_native_unit_of_measurement = "°C" if item in TENTHS else UNITS.get(item)
+        if item in TENTHS or item in UNITS:
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+        device_name = f"DucoBox - {node_id}" if devtype == NODE_TYPE_BOX else f"DucoBox node - {location}"
+        self._attr_device_info = {"identifiers": {(DOMAIN, f"device-{base_unique}")}, "manufacturer": "DUCO", "model": devtype, "name": device_name}
 
     @property
     def native_value(self):
-        info = self._coordinator.data.get(self._node_id, {})
+        info = self.coordinator.data.get(self._node_id, {})
         key = self._item
         if key in info:
             return self._convert(info.get(key))
         for cat in ("EnergyInfo", "EnergyFan"):
             cat_dict = info.get(cat)
             if isinstance(cat_dict, dict) and key in cat_dict:
-                return self._convert(cat_dict[key])
+                value = self._convert(cat_dict[key])
+                if key in TENTHS and isinstance(value, (int, float)):
+                    return value / 10
+                return value
         return None
 
     def _convert(self, v):
