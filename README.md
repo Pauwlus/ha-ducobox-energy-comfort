@@ -1,115 +1,205 @@
+# DucoBox Energy Comfort for Home Assistant
 
-# DucoBox Home Assistant Integration (HACS)
+A custom integration for DucoBox Energy Comfort heat recovery ventilation units with a Duco Communication Print (local network interface). It reads every node in your Duco system, lets you set the ventilation state, and ships with an animated airflow dashboard card.
 
-A custom Home Assistant integration for **Duco Box** ventilation systems, installable via **HACS**. It automatically discovers nodes from the DucoBox configuration page and creates sensor entities with **stable, hardware-derived unique IDs** and friendly names.
+![DucoBox Airflow Card](docs/images/09-airflow-card.png)
 
-> Documentation: https://github.com/Pauwlus/ha-ducobox-energy-comfort
+## Features
 
----
+- **Automatic discovery** of all nodes (1 to 100): box, zones (valves), CO₂ sensors, humidity sensors and other node types.
+- **Sensors** for every node, with units, device classes and long-term statistics where applicable.
+- **Ventilation control**: a select entity per node with all eight operating states.
+- **DucoBox Airflow Card**: four airflows, temperatures, heat recovery, fans, bypass and zones. Installed together with the integration.
+- **Local polling** over HTTP. No cloud account is used.
+- One device per node, with area assignment during setup.
+- Entities become *unavailable* when the box cannot be reached, and setup is retried automatically.
 
-## ✨ Features
+## Requirements
 
-- **Automatic discovery** of nodes from `http://ducobox.localdomain/index.html` during setup
-- Per-node data read from `http://ducobox.localdomain/nodeinfoget?node={node}`
-- **Stable IDs** derived from hardware fields: `devtype`, `subtype`, `node/zone id`, `serial`
-  - Lowercase ASCII; separators: `_` or `-`
-  - Unique per entity and **stable** across restarts/updates
-- **Devices** created for nodes of type **UCHR**, **UCCO2**, **VLV** with the name `DucoBox node - {location}`
-- **BOX** device named `DucoBox - {nodenumber}`
-- **Sensors** created with friendly names:
-  - Node friendly name: `{Location description}`
-  - Entity friendly name: `{Location description} {item name}`
-- Entities by type:
-  - **BOX**: all attributes inside categories `energyinfo` and `energyfan`
-  - **UCHR**: `temp`, `rh`, `snsr`, `state`
-  - **UCCO2**: `temp`, `co2`, `snsr`
-  - **VLV**: `trgt`, `actl`, `snsr`
-- Installation + configuration via **HACS** with:
-  - Hostname
-  - Friendly device name (default: `DucoBox Energy Comfort`)
-  - Scan interval
-  - Area selection per discovered node
+- DucoBox Energy Comfort with a Duco Communication Print, reachable from Home Assistant.
+- Home Assistant 2024.8 or newer (minimum not verified; developed and tested with 2026.12).
 
----
+The local Duco API uses plain HTTP without authentication. Do not expose the box to the internet.
 
-## 📦 Installation (HACS) 
+## Installation
 
-1. In HACS, go to **Integrations** → **⋮** → **Custom repositories**.
-2. Add this repository URL and select category **Integration**.
-3. Install **DucoBox**.
-4. In Home Assistant, go to **Settings → Devices & services → + Add Integration → DucoBox**.
-5. Enter:
-   - **Hostname**: e.g., `ducobox.localdomain` or IP
-   - **Friendly name**: e.g., `DucoBox Energy Comfort`
-   - **Scan interval** (seconds)
-6. Select an **Area** for each discovered node (optional). Areas can be changed later from **Devices**.
+### 1. Download the integration
 
----
+**Marketplace (recommended)**
 
-## 🔧 Configuration Details
+1. Open **Settings → Marketplace** and choose **Add from link**.
+2. Enter `https://github.com/Pauwlus/ha-ducobox-energy-comfort`.
+3. Download **DucoBox**.
+4. Restart Home Assistant.
 
-- **Entity IDs** are explicitly created following the spec, e.g.: `sensor.ducobox_uchr_12_123456_temp`
-- **Unique IDs** are derived at installation: `devtype_subtype_node_serial` (lowercase ASCII)
-- **Device names**:
-  - `DucoBox node - {location}` for UCHR/UCCO2/VLV
-  - `DucoBox - {nodenumber}` for BOX
-- **Units**:
-  - `temp` → °C
-  - `rh`  → %
-  - `co2` → ppm
+![DucoBox in the Marketplace](docs/images/01-marketplace.png)
 
----
+On Home Assistant versions before 2026.11, use HACS: **⋮ → Custom repositories**, category *Integration*.
 
-## 🧠 How it works
+**Manual**
 
-- A background coordinator polls the DucoBox on the configured interval.
-- Node discovery is done by scraping the index HTML and fetching per-node info.
-- Sensors are created and linked to the proper device with friendly names.
-- The integration enforces **entity_id** in the entity registry so IDs stay consistent.
+Copy `custom_components/ducobox` into the `custom_components` folder of your Home Assistant configuration and restart.
 
----
+### 2. Add the integration
 
-## 🛡️ Notes & Caveats
+Go to **Settings → Devices & services → Add integration** and search for **DucoBox**. Choose *DucoBox* (custom integration), not *Duco*.
 
-- The integration uses local HTTP (`aiohttp`) and does not require cloud access.
-- If your DucoBox pages differ in format, discovery uses best-effort parsing of tables and key-value lines.
-- Areas can be assigned during setup; you can change them any time in **Settings → Areas**.
+![Search for DucoBox](docs/images/02-add-integration.png)
 
----
+### 3. Connect to your box
 
-## 📁 Repository Structure
+| Field | Description |
+|---|---|
+| Hostname or IP | For example `ducobox.localdomain` or `192.168.1.50`, without `http://` |
+| Friendly device name | Name of the hub |
+| Scan interval | Polling interval in seconds (default 30) |
 
+![Connection settings](docs/images/03-connect.png)
+
+The integration now scans for nodes. This can take a while.
+
+### 4. Assign areas
+
+Choose an area for each discovered node (shown as type and node number).
+
+![Assign areas](docs/images/04-assign-areas.png)
+
+Home Assistant then shows the new devices. You can finish this step with **Skip and finish**.
+
+![Devices created](docs/images/05-devices-created.png)
+
+> Areas chosen in step 4 are applied again at every restart. If you later move such a device to another area in Home Assistant, it is moved back.
+
+### 5. Check the result
+
+![Integration page](docs/images/06-integration-page.png)
+
+![DucoBox device page](docs/images/07-device-page.png)
+
+The screenshots use demo data.
+
+## Devices and entities
+
+| Node type | Device | Sensors | Control |
+|---|---|---|---|
+| `BOX` | Ventilation unit | `actl`, `trgt`, `snsr`, `state`, `mode`, plus all values in the box's `EnergyInfo` and `EnergyFan` data | Ventilation state |
+| `VLV` | Zone / valve | `actl`, `trgt`, `snsr`, `state`, `mode` | Ventilation state |
+| `UCCO2` | CO₂ sensor | `temp`, `co2`, `snsr` | Ventilation state |
+| `UCRH` | Humidity sensor | `temp`, `rh`, `snsr` | Ventilation state |
+| Other | Other nodes | `actl`, `trgt`, `snsr` when reported | Ventilation state |
+
+Sensors are only created for values your system actually reports.
+
+### Sensor reference
+
+| Sensor | Meaning | Unit |
+|---|---|---|
+| `TempODA` | Outdoor air temperature (into the unit) | °C |
+| `TempSUP` | Supply air temperature (to the home) | °C |
+| `TempETA` | Extract air temperature (from the home) | °C |
+| `TempEHA` | Exhaust air temperature (to outside) | °C |
+| `temp` | Temperature at a sensor node | °C |
+| `co2` | CO₂ concentration | ppm |
+| `rh` | Relative humidity | % |
+| `trgt` / `actl` | Target and actual ventilation level | % |
+| `snsr` | Sensor-driven ventilation demand | % |
+| `state` / `mode` | Operating state and mode as reported by the box | |
+| `SupplyFanPwmPercentage`, `ExhaustFanPwmPercentage` | Fan drive level (percent) | raw value |
+| `SupplyFanSpeed`, `ExhaustFanSpeed` | Fan speed (rpm) | raw value |
+| `BypassStatus`, `BypassRequestedTemp` | Bypass data, passed through unchanged | raw value |
+| `FilterRemainingTime`, `FrostProt…` and others | Passed through unchanged | raw value |
+
+The four box temperatures are converted from tenths of a degree.
+
+### Ventilation state
+
+Each node has a select entity (currently labelled **Ventilatiestand**, Dutch for ventilation state).
+
+| Option | Meaning |
+|---|---|
+| `AUTO` | Automatic, demand controlled |
+| `MAN1`, `MAN2`, `MAN3` | Manual level 1-3, temporary. Ends after the node's `ManualTimeout` |
+| `CNT1`, `CNT2`, `CNT3` | Manual level 1-3, stays until changed |
+| `EMPT` | Empty house (away) |
+
+Sensor nodes report no state of their own, so their select shows *unknown*.
+
+Automation example (check the entity ID in your system):
+
+```yaml
+action: select.select_option
+target:
+  entity_id: select.ducobox_node_zone_1_downstairs_ventilatiestand
+data:
+  option: MAN3
 ```
-custom_components/ducobox/
-├── __init__.py
-├── api.py
-├── config_flow.py
-├── const.py
-├── coordinator.py
-├── manifest.json
-├── sensor.py
-hacs.json
-README.md
+
+## Airflow card
+
+The card is part of the integration, so no dashboard resource is needed. Edit a dashboard, select **Add card**, open the **By card** tab and search for **DucoBox**.
+
+![Add the card](docs/images/08-add-card.png)
+
+It shows:
+
+- ODA, SUP, ETA and EHA temperatures with moving airflow. Speed follows the fan percentage.
+- Indicative heat recovery: `(SUP − ODA) / (ETA − ODA)`. Shown only when extract air is at least 5 °C warmer than outdoor air and the result is 0-100 %; otherwise `---`.
+- Supply and exhaust fan (percentage and rpm) and the raw bypass value.
+- All zones, detected automatically, with level and state.
+
+Click a value to open the entity. Renaming entities does not break the card. The card is available in English and Dutch.
+
+### Card options
+
+All options are optional. `zones`, `entities` and `colors` are available in YAML only.
+
+```yaml
+type: custom:ducobox-airflow-card
+device_id: abc123          # required if you have more than one DucoBox
+language: en               # en or nl
+animation: true
+compact: false
+show_zones: true
+show_fans: true
+show_bypass: true
+show_efficiency: true
+zones:                     # in node order
+  - name: Downstairs
+    icon: sofa
+entities:                  # override: oda, sup, eta, eha, supfan, exhfan, suprpm, exhrpm, bypass
+  oda: sensor.outdoor_temperature
+colors:                    # oda, sup, eta, eha
+  oda: "#38a8f5"
 ```
 
----
+## Updating
 
-## 🧪 Testing
+Update through the Marketplace (or replace the folder), restart Home Assistant and hard-refresh your browser (Ctrl+F5). Close and reopen the mobile app.
 
-- Enable debug logging in `configuration.yaml`:
+Upgrading from 0.2.x: existing entity IDs are kept. The empty duplicate box device is removed. Obsolete box entities such as `co2` or `rh` may remain as unavailable and can be deleted.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| Cannot connect | Open `http://<host>/boxinfoget` from a computer on the same network |
+| A new node is missing | Reload the integration or restart Home Assistant |
+| Card is not listed | Use the **By card** tab, hard-refresh, or try a private window |
+| *Custom element doesn't exist* | Check that `/ducobox_static/ducobox-airflow-card.js` opens on your Home Assistant address |
+| Change host or scan interval | Remove the integration and add it again |
+
+For debug logging, add to `configuration.yaml`:
 
 ```yaml
 logger:
-  default: info
   logs:
     custom_components.ducobox: debug
 ```
 
----
+## License
 
-## 📜 License
+MIT License
 
-MIT License.
 ```
 Copyright (c) 2025 Pauwlus
 
@@ -132,28 +222,4 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## DucoBox Airflow Card
-
-The card is installed with the integration. After an update, restart Home Assistant, refresh the browser and add **DucoBox Airflow Card** from the card picker.
-
-```yaml
-type: custom:ducobox-airflow-card
-# all options below are optional
-device_id: ...            # required with more than one DucoBox
-language: nl              # nl or en
-animation: true
-compact: false
-show_zones: true
-show_fans: true
-show_bypass: true
-show_efficiency: true
-zones:                    # in node order
-  - name: Beneden
-    icon: sofa            # sofa or bed
-entities:                 # override: oda, sup, eta, eha, supfan, exhfan, bypass
-  oda: sensor.my_outdoor_temperature
-colors:                   # oda, sup, eta, eha
-  oda: "#38a8f5"
-```
-
-Limitations: zones show a percentage (the box reports no m³/h). BypassStatus is shown as a raw value. Heat recovery is an indication, shown only when extract air is at least 5 °C warmer than outdoor air.
+*This is a community project and is not affiliated with or endorsed by DUCO.*
