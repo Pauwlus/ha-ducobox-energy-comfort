@@ -17,5 +17,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Pauwlus/ha-ducobox-energy-comfort/issues",
   "requirements": [],
-  "version": "0.6.1"
+  "version": "0.6.2"
 }
