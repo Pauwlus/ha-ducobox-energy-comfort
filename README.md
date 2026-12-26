@@ -112,7 +112,8 @@ Sensors are only created for values your system actually reports.
 | `SupplyFanPwmPercentage`, `ExhaustFanPwmPercentage` | Fan drive level (percent) | raw value |
 | `SupplyFanSpeed`, `ExhaustFanSpeed` | Fan speed (rpm) | raw value |
 | `BypassStatus`, `BypassRequestedTemp` | Bypass data, passed through unchanged | raw value |
-| `FilterRemainingTime`, `FrostProt…` and others | Passed through unchanged | raw value |
+| `FilterRemainingTime` | Time left on the filters | days |
+| `FrostProt…` and others | Passed through unchanged | raw value |
 
 The four box temperatures are converted from tenths of a degree.
 
@@ -169,7 +170,7 @@ The card is part of the integration, so no dashboard resource is needed. Edit a 
 It shows:
 
 - Exhaust air (EHA) and extract air (ETA) at the top, outdoor air (ODA) and supply air (SUP) at the bottom, around the DucoBox. Moving dots show the airflow; their speed follows the fan percentage.
-- Indicative heat recovery: `(SUP − ODA) / (ETA − ODA)`. Shown only when extract air is at least 5 °C warmer than outdoor air and the result is 0-100 %; otherwise `---`.
+- Indicative heat recovery: `(SUP − ODA) / (ETA − ODA) × 100 %`. Shown only when extract air is at least 3 °C warmer than outdoor air and the result is not negative; otherwise `---`. A result above 100 % is shown as `> 100 %`.
 - Supply and exhaust fan (percentage and rpm) and the raw bypass value.
 - All zones, detected automatically, with level and state.
 

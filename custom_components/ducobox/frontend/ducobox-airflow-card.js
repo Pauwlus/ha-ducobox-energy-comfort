@@ -170,12 +170,12 @@ class DucoBoxAirflowCard extends HTMLElement {
     }).join("");
 
     const [oda, sup, eta] = ["oda", "sup", "eta"].map((r) => num(state(m.box[r])));
-    // only meaningful while heating, with enough temperature difference
-    const raw = oda !== null && sup !== null && eta !== null && eta - oda >= 5 ? (sup - oda) / (eta - oda) * 100 : null;
-    const eff = raw !== null && raw >= 0 && raw <= 100 ? `${Math.round(raw)} %` : "---";
+    // share of the temperature difference recovered in the supply air; only meaningful while heating, with enough temperature difference
+    const raw = oda !== null && sup !== null && eta !== null && eta - oda >= 3 ? (sup - oda) / (eta - oda) * 100 : null;
+    const eff = raw === null || raw < 0 ? "---" : Math.round(raw) > 100 ? "> 100 %" : `${Math.round(raw)} %`;
     const effBox = cfg.show_efficiency ? `<path class="link" d="M${cx} 154 V204"/><g class="node eff" data-entity="${esc(m.box.sup ?? "")}">
-      <rect x="${cx - 58}" y="92" width="116" height="62" rx="12"/>${icon(ICON.leaf, cx - 36, 133, 24)}
-      <text x="${cx}" y="111" class="sub">${t.eff}</text><text x="${cx + 14}" y="143" class="effval">${eff}</text></g>` : "";
+      <rect x="${cx - 58}" y="92" width="116" height="62" rx="12"/>${icon(ICON.leaf, cx - 42, 134, 22)}
+      <text x="${cx}" y="111" class="efflabel">${t.eff}</text><text x="${cx + 14}" y="143" class="effval">${eff}</text></g>` : "";
 
     const tile = (id, label, value, extra, path, color) => `<div class="tile" data-entity="${esc(id ?? "")}" style="--c:${color}">
       <svg viewBox="0 0 24 24"><path d="${path}"/></svg><div><span>${label}</span><b>${esc(value)}</b>${extra ? `<small>${esc(extra)}</small>` : ""}</div></div>`;
@@ -193,7 +193,7 @@ class DucoBoxAirflowCard extends HTMLElement {
       .zone>rect{stroke-width:2} .eff{fill:#66d17a} text{fill:var(--primary-text-color);text-anchor:middle;font-family:var(--ha-font-family-body,sans-serif)}
       .code{font-size:20px;font-weight:700} .val{font-size:21px;font-weight:600} .sub{font-size:11.5px;fill:var(--secondary-text-color)}
       .ztitle{font-size:15px;font-weight:700} .zone .zname{font-size:12px} .zone .val{font-size:19px}
-      .zname{font-size:14px;fill:var(--secondary-text-color)} .effval{font-size:24px;font-weight:700;fill:#66d17a}
+      .zname{font-size:14px;fill:var(--secondary-text-color)} .efflabel{font-size:12px;fill:var(--secondary-text-color)} .effval{font-size:22px;font-weight:700;fill:#66d17a}
       .tiles{display:flex;margin-top:8px;border:1px solid var(--divider-color,#888);border-radius:14px}
       .tile{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px;cursor:pointer;color:var(--primary-text-color)}
       .tile svg{width:24px;height:24px;fill:var(--c)} .tile span{display:block;font-size:12px;color:var(--secondary-text-color)} .tile b,.tile small{display:block} .tile b{font-size:18px;color:var(--primary-text-color)} .tile small{font-size:11px;color:var(--secondary-text-color)}

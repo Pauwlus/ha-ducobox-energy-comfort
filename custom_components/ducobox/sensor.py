@@ -11,7 +11,7 @@ SENSORS_BY_TYPE = {
     NODE_TYPE_UCCO2: ("temp", "co2", "snsr"),
     NODE_TYPE_VLV: ("trgt", "actl", "snsr", "state", "mode"),
 }
-UNITS = {"temp": "°C", "co2": "ppm", "rh": "%", "trgt": "%", "actl": "%", "snsr": "%"}
+UNITS = {"temp": "°C", "co2": "ppm", "rh": "%", "trgt": "%", "actl": "%", "snsr": "%", "FilterRemainingTime": "d"}
 # boxinfoget reports these in tenths of a degree
 TENTHS = ("TempODA", "TempSUP", "TempETA", "TempEHA")
 DEVICE_CLASSES = {
