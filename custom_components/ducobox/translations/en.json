@@ -20,5 +20,47 @@
     "abort": {
       "already_configured": "This DucoBox is already configured"
     }
+  },
+  "entity": {
+    "number": {
+      "comfort_temp_zone1": {
+        "name": "Comfort temperature zone 1"
+      },
+      "comfort_temp_zone2": {
+        "name": "Comfort temperature zone 2"
+      },
+      "nightboost_start_temp": {
+        "name": "Night boost start temperature"
+      },
+      "co2_setpoint": {
+        "name": "CO2 setpoint"
+      },
+      "rh_setpoint": {
+        "name": "Humidity setpoint"
+      }
+    },
+    "switch": {
+      "bypass_adaptive": {
+        "name": "Bypass adaptive"
+      },
+      "nightboost": {
+        "name": "Night boost"
+      }
+    },
+    "button": {
+      "filter_reset": {
+        "name": "Filter reset"
+      }
+    },
+    "select": {
+      "bypass_mode": {
+        "name": "Bypass mode",
+        "state": {
+          "automatic": "Automatic",
+          "closed": "Closed",
+          "open": "Open"
+        }
+      }
+    }
   }
 }

@@ -44,6 +44,19 @@ class DucoClient:
         url = self._url("nodesetoperstate")
         async with self._session.get(url, params={"node": node, "value": state}, timeout=10) as resp:
             resp.raise_for_status()
+    async def _get(self, path: str, params: dict | None = None):
+        async with self._session.get(self._url(path), params=params, timeout=10) as resp:
+            _LOGGER.debug("DucoBox API: GET %s %s -> %s", path, params, resp.status)
+            resp.raise_for_status()
+            return await resp.json(content_type=None) if path.endswith("configget") else await resp.text()
+    async def fetch_box_config(self) -> Dict[str, Any]:
+        return await self._get("boxconfigget")
+    async def fetch_node_config(self, node: int) -> Dict[str, Any]:
+        return await self._get("nodeconfigget", {"node": node})
+    async def set_box_config(self, section: str, param: str, value: int) -> None:
+        await self._get("boxconfigset", {"mod": section, "para": param, "value": value})
+    async def set_node_config(self, node: int, param: str, value: int) -> None:
+        await self._get("nodeconfigset", {"node": node, "para": param, "value": value})
     def _parse_kv(self, text: str) -> Dict[str, Any]:
         data: Dict[str, Any] = {}
         for line in text.splitlines():

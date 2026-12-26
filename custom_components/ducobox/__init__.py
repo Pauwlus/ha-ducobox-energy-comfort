@@ -4,7 +4,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, area_registry as ar, entity_registry as er
 from .const import DOMAIN, PLATFORMS, CONF_HOST, CONF_SCAN_INTERVAL, OPTION_AREAS
 from .api import DucoClient
-from .coordinator import DucoCoordinator
+from .coordinator import DucoConfigCoordinator, DucoCoordinator
 from .frontend import async_register_card
 from .helpers import build_base_unique
 
@@ -16,6 +16,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = DucoCoordinator(hass, entry, client, scan_interval)
     await coordinator.async_config_entry_first_refresh()
 
+    # a failing settings request must not block the measurements
+    coordinator.config = DucoConfigCoordinator(hass, entry, coordinator)
+    await coordinator.config.async_refresh()
     entry.runtime_data = coordinator
 
     device_reg = dr.async_get(hass); area_reg = ar.async_get(hass)

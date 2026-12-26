@@ -13,6 +13,7 @@ On a narrow card, such as on a phone, the layout changes to portrait:
 - **Automatic discovery** of all nodes (1 to 100): box, zones (valves), CO₂ sensors, humidity sensors and other node types.
 - **Sensors** for every node, with units, device classes and long-term statistics where applicable.
 - **Ventilation control**: a select entity per node with all eight operating states.
+- **Settings**: filter reset, comfort temperature, bypass, night boost and CO₂/humidity setpoints.
 - **DucoBox Airflow Card**: four airflows, temperatures, heat recovery, fans, bypass and zones. Installed together with the integration.
 - **Local polling** over HTTP. No cloud account is used.
 - One device per node, with area assignment during setup.
@@ -138,6 +139,27 @@ data:
   option: MAN3
 ```
 
+## Settings
+
+These entities appear under **Configuration** on the device page. An entity is only created when your box reports the setting.
+
+| Device | Setting | Entity type | Values |
+|---|---|---|---|
+| Box | Filter reset | button | Press after replacing the filters |
+| Box | Comfort temperature zone 1 / 2 | number | 10.0 to 25.5 °C (limits come from the box) |
+| Box | Bypass mode | select | Automatic, Closed, Open |
+| Box | Bypass adaptive | switch | On / off |
+| Box | Night boost | switch | On / off |
+| Box | Night boost start temperature | number | °C |
+| CO₂ sensor | CO₂ setpoint | number | ppm |
+| Humidity sensor | Humidity setpoint | number | % |
+
+Zone 2 is only shown when your system has two zones. Night boost months and times are set on the Duco web page.
+
+Settings are read every 10 minutes and directly after a change, so a change made on the Duco web page can take up to 10 minutes to appear. After each change the integration reads the value back and shows an error if the box did not accept it.
+
+> These write to your ventilation unit. Calibration, frost protection, network and Modbus settings are deliberately not exposed. The bypass mode values (0 = automatic, 1 = closed, 2 = open) and the CO₂/humidity setpoint commands have not been confirmed on real hardware; check the result on the Duco web page the first time.
+
 ## Airflow card
 
 The card is part of the integration, so no dashboard resource is needed. Edit a dashboard, select **Add card**, open the **By card** tab and search for **DucoBox**.
@@ -198,6 +220,7 @@ Upgrading from 0.2.x: existing entity IDs are kept. The empty duplicate box devi
 
 | Problem | What to check |
 |---|---|
+| Settings are missing | Open `http://<host>/boxconfigget`, then reload the integration |
 | Cannot connect | Open `http://<host>/boxinfoget` from a computer on the same network |
 | A new node is missing | Reload the integration or restart Home Assistant |
 | Card is not listed | Use the **By card** tab, hard-refresh, or try a private window |

@@ -20,5 +20,47 @@
     "abort": {
       "already_configured": "Deze DucoBox is al ingesteld"
     }
+  },
+  "entity": {
+    "number": {
+      "comfort_temp_zone1": {
+        "name": "Comforttemperatuur zone 1"
+      },
+      "comfort_temp_zone2": {
+        "name": "Comforttemperatuur zone 2"
+      },
+      "nightboost_start_temp": {
+        "name": "Nachtkoeling starttemperatuur"
+      },
+      "co2_setpoint": {
+        "name": "CO2-setpoint"
+      },
+      "rh_setpoint": {
+        "name": "Vocht-setpoint"
+      }
+    },
+    "switch": {
+      "bypass_adaptive": {
+        "name": "Bypass adaptief"
+      },
+      "nightboost": {
+        "name": "Nachtkoeling"
+      }
+    },
+    "button": {
+      "filter_reset": {
+        "name": "Filter resetten"
+      }
+    },
+    "select": {
+      "bypass_mode": {
+        "name": "Bypass-stand",
+        "state": {
+          "automatic": "Automatisch",
+          "closed": "Dicht",
+          "open": "Open"
+        }
+      }
+    }
   }
 }

@@ -1,6 +1,7 @@
 
 DOMAIN = "ducobox"
-PLATFORMS = ["sensor", "select"]
+PLATFORMS = ["sensor", "select", "number", "switch", "button"]
+BYPASS_MODES = ["automatic", "closed", "open"]
 DEFAULT_SCAN_INTERVAL = 30
 DEFAULT_NAME = "DucoBox Energy Comfort"
 CONF_HOST = "host"

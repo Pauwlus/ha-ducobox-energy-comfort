@@ -2,7 +2,8 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, VENTILATION_STATES
+from .const import BYPASS_MODES, DOMAIN, NODE_TYPE_BOX, VENTILATION_STATES
+from .entity import DucoSettingEntity
 from .helpers import build_base_unique
 
 PARALLEL_UPDATES = 1
@@ -12,6 +13,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = entry.runtime_data
     for node in coordinator.nodes:
         async_add_entities([DucoVentilationSelect(coordinator, node)])
+        if node["devtype"] == NODE_TYPE_BOX and "BypassMode" in (coordinator.config.data or {}).get("box", {}).get("Energy", {}):
+            async_add_entities([DucoBypassSelect(coordinator, node, "Energy", "BypassMode", "bypass_mode")])
 
 
 class DucoVentilationSelect(CoordinatorEntity, SelectEntity):
@@ -44,3 +47,15 @@ class DucoVentilationSelect(CoordinatorEntity, SelectEntity):
         except Exception as err:
             raise HomeAssistantError(f"Ventilatiestand instellen mislukt: {err}") from err
         await self.coordinator.async_request_refresh()
+
+
+class DucoBypassSelect(DucoSettingEntity, SelectEntity):
+    _attr_options = BYPASS_MODES
+
+    @property
+    def current_option(self):
+        value = (self.setting or {}).get("Val")
+        return BYPASS_MODES[value] if value in (0, 1, 2) else None
+
+    async def async_select_option(self, option: str) -> None:
+        await self.write(BYPASS_MODES.index(option))

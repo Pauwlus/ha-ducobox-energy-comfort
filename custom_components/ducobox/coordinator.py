@@ -64,3 +64,28 @@ class DucoCoordinator(DataUpdateCoordinator):
                     info[key] = n[key]
             self.data[node_id] = info
         return self.data
+
+
+CONFIG_INTERVAL = timedelta(minutes=10)
+SETPOINT_NODES = {"UCCO2", "UCRH"}
+
+
+class DucoConfigCoordinator(DataUpdateCoordinator):
+    """Settings change rarely, so they are read less often than measurements."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, main: DucoCoordinator) -> None:
+        super().__init__(hass, logger=LOGGER, config_entry=entry, name="DucoBox settings", update_interval=CONFIG_INTERVAL)
+        self.main = main
+
+    async def _async_update_data(self):
+        try:
+            data = {"box": await self.main.client.fetch_box_config()}
+        except Exception as err:
+            raise UpdateFailed(str(err)) from err
+        for node in self.main.nodes:
+            if node["devtype"] in SETPOINT_NODES:
+                try:
+                    data[node["node"]] = await self.main.client.fetch_node_config(node["node"])
+                except Exception as err:
+                    LOGGER.debug("nodeconfigget %s failed: %s", node["node"], err)
+        return data
