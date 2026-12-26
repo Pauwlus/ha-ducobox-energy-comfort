@@ -4,6 +4,10 @@ A custom integration for DucoBox Energy Comfort heat recovery ventilation units 
 
 ![DucoBox Airflow Card](docs/images/09-airflow-card.png)
 
+On a narrow card, such as on a phone, the layout changes to portrait:
+
+<img src="docs/images/10-airflow-card-phone.png" alt="Airflow card on a phone" width="320">
+
 ## Features
 
 - **Automatic discovery** of all nodes (1 to 100): box, zones (valves), CO₂ sensors, humidity sensors and other node types.
@@ -142,10 +146,21 @@ The card is part of the integration, so no dashboard resource is needed. Edit a 
 
 It shows:
 
-- ODA, SUP, ETA and EHA temperatures with moving airflow. Speed follows the fan percentage.
+- Exhaust air (EHA) and extract air (ETA) at the top, outdoor air (ODA) and supply air (SUP) at the bottom, around the DucoBox. Moving dots show the airflow; their speed follows the fan percentage.
 - Indicative heat recovery: `(SUP − ODA) / (ETA − ODA)`. Shown only when extract air is at least 5 °C warmer than outdoor air and the result is 0-100 %; otherwise `---`.
 - Supply and exhaust fan (percentage and rpm) and the raw bypass value.
 - All zones, detected automatically, with level and state.
+
+### Responsive layout
+
+The card adapts to its **own width**, not the screen size, so it also works in a narrow dashboard column.
+
+| Card width | Layout |
+|---|---|
+| 560 px and wider | Zones next to SUP |
+| Narrower | Zones below SUP, indicators in three columns |
+
+Use `layout: wide` or `layout: portrait` to fix the layout.
 
 Click a value to open the entity. Renaming entities does not break the card. The card is available in English and Dutch.
 
@@ -157,6 +172,7 @@ All options are optional. `zones`, `entities` and `colors` are available in YAML
 type: custom:ducobox-airflow-card
 device_id: abc123          # required if you have more than one DucoBox
 language: en               # en or nl
+layout: auto               # auto, wide or portrait
 animation: true
 compact: false
 show_zones: true

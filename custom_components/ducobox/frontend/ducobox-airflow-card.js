@@ -7,12 +7,14 @@ const TEXT = {
 // role -> unique_id suffix of the box entities
 const BOX_ITEMS = { oda: "tempoda", sup: "tempsup", eta: "tempeta", eha: "tempeha", supfan: "supplyfanpwmpercentage", exhfan: "exhaustfanpwmpercentage", suprpm: "supplyfanspeed", exhrpm: "exhaustfanspeed", bypass: "bypassstatus" };
 const COLORS = { oda: "#38a8f5", sup: "#ffa31a", eta: "#ff6b66", eha: "#a878ee" };
-const PATHS = {
-  oda: "M170 150 H190 Q208 150 218 163 L242 200", // outdoor -> unit
-  sup: "M358 200 L382 163 Q392 150 410 150 H430", // unit -> home
-  eta: "M430 390 H410 Q392 390 382 377 L358 340", // home -> unit
-  eha: "M242 340 L218 377 Q208 390 190 390 H170", // unit -> outdoor
-};
+// airflow paths for a unit centred at cx, with nodes at lx (outdoor) and rx (home)
+const paths = (lx, cx, rx) => ({
+  oda: `M${lx + 66} 360 C${lx + 95} 360 ${cx - 50} 320 ${cx - 40} 300`,
+  sup: `M${cx + 40} 300 C${cx + 50} 320 ${rx - 95} 360 ${rx - 66} 360`,
+  eta: `M${rx - 66} 160 C${rx - 95} 160 ${cx + 50} 200 ${cx + 40} 220`,
+  eha: `M${cx - 40} 220 C${cx - 50} 200 ${lx + 95} 160 ${lx + 66} 160`,
+});
+const WIDE_FROM = 560; // card width in pixels from which zones move next to SUP
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const num = (s) => (s && s.state !== "" && Number.isFinite(Number(s.state)) ? Number(s.state) : null);
 
@@ -24,6 +26,7 @@ class DucoBoxAirflowCard extends HTMLElement {
     return {
       schema: [
         { name: "device_id", selector: { device: { filter: { integration: "ducobox", model: "BOX" } } } },
+        { name: "layout", selector: { select: { options: ["auto", "wide", "portrait"] } } },
         { name: "language", selector: { select: { options: ["nl", "en"] } } },
         ...["animation", "compact", "show_zones", "show_fans", "show_bypass", "show_efficiency"].map(bool),
       ],
@@ -33,6 +36,7 @@ class DucoBoxAirflowCard extends HTMLElement {
   setConfig(config) {
     this._config = { animation: true, show_zones: true, show_fans: true, show_bypass: true, show_efficiency: true, ...config };
     this._signature = this._registry = null;
+    this.style.display = "block";
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
       this.shadowRoot.addEventListener("click", (e) => {
@@ -44,8 +48,18 @@ class DucoBoxAirflowCard extends HTMLElement {
     if (this._hass) this.hass = this._hass;
   }
 
-  connectedCallback() { this._observer?.observe(this); }
-  disconnectedCallback() { this._observer?.disconnect(); }
+  connectedCallback() {
+    this._observer?.observe(this);
+    this._resize ??= new ResizeObserver(([e]) => {
+      const width = e.contentRect.width;
+      if (!width) return;
+      const changed = (width >= WIDE_FROM) !== (this._width >= WIDE_FROM);
+      this._width = width;
+      if (changed && this._registry && this._hass) this._render();
+    });
+    this._resize.observe(this);
+  }
+  disconnectedCallback() { this._observer?.disconnect(); this._resize?.disconnect(); }
   getCardSize() { return 6; }
   _pause(hidden) { this._hidden = hidden; this.shadowRoot.querySelector("svg.flow")?.[hidden ? "pauseAnimations" : "unpauseAnimations"](); }
 
@@ -101,7 +115,8 @@ class DucoBoxAirflowCard extends HTMLElement {
       return n === null ? s.state : `${hass.formatEntityState ? hass.formatEntityState(s).replace(/\s*[^\d.,\-\s]+$/, "") : n}${unit ?? ""}`;
     };
     const used = m.error ? [] : [...Object.values(m.box), ...m.zones.flatMap((z) => [z.actl, z.trgt, z.state])];
-    const signature = JSON.stringify([m.error, used.map((id) => [id, state(id)?.state]), m.zones?.map((z) => z.device.name_by_user ?? z.device.name), hass.language]);
+    const wide = cfg.layout === "wide" || (cfg.layout !== "portrait" && (this._width ?? this.offsetWidth) >= WIDE_FROM);
+    const signature = JSON.stringify([wide, m.error, used.map((id) => [id, state(id)?.state]), m.zones?.map((z) => z.device.name_by_user ?? z.device.name), hass.language]);
     if (signature === this._signature) return;
     this._signature = signature;
     if (m.error) {
@@ -120,43 +135,50 @@ class DucoBoxAirflowCard extends HTMLElement {
     };
     const icon = (path, x, y, size = 34) => `<path d="${path}" transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})"/>`;
     const node = (role, x, y, iconPath) => `<g class="node" data-entity="${esc(m.box[role] ?? "")}" style="--c:var(--c-${role})">
-      <circle cx="${x}" cy="${y}" r="80"/>${icon(iconPath, x, y - 46)}
-      <text x="${x}" y="${y - 8}" class="code">${role.toUpperCase()}</text>
-      <text x="${x}" y="${y + 20}" class="val">${esc(show(m.box[role], " °C"))}</text>
-      ${t.desc[role].map((line, i) => `<text x="${x}" y="${y + 42 + i * 16}" class="sub">${line}</text>`).join("")}</g>`;
+      <circle cx="${x}" cy="${y}" r="66"/>${icon(iconPath, x, y - 39, 30)}
+      <text x="${x}" y="${y - 7}" class="code">${role.toUpperCase()}</text>
+      <text x="${x}" y="${y + 18}" class="val">${esc(show(m.box[role], " °C"))}</text>
+      ${t.desc[role].map((line, i) => `<text x="${x}" y="${y + 36 + i * 13}" class="sub">${line}</text>`).join("")}</g>`;
 
     const zones = cfg.show_zones ? m.zones : [];
-    const zoneY = zones.map((_, i) => 150 + (i - (zones.length - 1) / 2) * 120);
-    const top = Math.min(0, ...zoneY.map((y) => y - 56)), bottom = Math.max(476, ...zoneY.map((y) => y + 56));
+    const [lx, cx, rx] = wide ? [90, 270, 450] : [70, 200, 330];
+    const width = wide ? 150 : zones.length === 1 ? 136 : (392 - (zones.length - 1) * 12) / zones.length;
+    const column = 360 - (zones.length * 96 - 12) / 2; // top of the zone column (wide layout)
+    const top = wide && zones.length ? Math.min(88, column - 8) : 88;
+    const bottom = !zones.length ? 434 : wide ? Math.max(434, column + zones.length * 96 - 4) : 550;
+    const view = wide ? `16 ${top} ${zones.length ? 686 : 512} ${bottom - top}` : `0 ${top} 400 ${bottom - top}`;
     const zoneSvg = zones.map((z, i) => {
-      const y = zoneY[i];
-      const path = `M590 150 C622 150 606 ${y} 640 ${y}`;
+      const x = wide ? 546 : zones.length === 1 ? 262 : 4 + i * (width + 12), y = wide ? column + i * 96 : 462;
+      const mid = x + width / 2, turn = Math.sign(mid - 330) * 8;
+      const path = wide ? `M${rx + 66} 360 C${rx + 86} 360 ${x - 20} ${y + 42} ${x} ${y + 42}`
+        : Math.abs(mid - 330) < 16 ? `M330 426 C330 444 ${mid} 444 ${mid} 462` : `M330 426 V436 Q330 444 ${330 + turn} 444 H${mid - turn} Q${mid} 444 ${mid} 452 V462`;
       const custom = cfg.zones?.[i] ?? {};
       const full = custom.name ?? (z.device.name_by_user ?? z.device.name).replace(/^DucoBox node - /, "");
       const [, title, rest] = full.match(/^(Zone \d+)\s*-\s*(.+)$/i) ?? [null, custom.name ?? `${t.zone} ${i + 1}`, custom.name ? "" : full];
-      const short = (v) => esc(v.length > 16 ? v.slice(0, 15) + "…" : v);
+      const short = (v) => esc(v.length > width / 8 ? v.slice(0, Math.floor(width / 8) - 1) + "…" : v);
       const flow = state(z.actl) ? z.actl : z.trgt;
       const mode = state(z.state)?.state;
       const known = mode && !["unknown", "unavailable"].includes(mode);
-      return `<path class="pipe" style="--c:var(--c-sup)" d="${path}"/><circle cx="640" cy="${y}" r="5" style="fill:var(--c-sup)"/>${dots(path, num(state(flow)), "var(--c-sup)")}
-        <g class="node zone" style="--c:var(--c-sup)" data-entity="${esc(flow ?? z.state ?? "")}"><rect x="640" y="${y - 48}" width="140" height="96" rx="14"/>
-        ${icon((custom.icon ? custom.icon === "bed" : /slaap|bed|sleep/i.test(full)) ? ICON.bed : ICON.sofa, 660, y - 20, 26)}
-        <text x="680" y="${y - 22}" class="ztitle">${short(title)}</text>
-        <text x="680" y="${y - 3}" class="zname">${short(rest)}</text>
-        <text x="680" y="${y + 20}" class="val">${esc(show(flow, " %"))}</text>
-        <text x="680" y="${y + 39}" class="zname">${esc(known ? mode : "")}</text></g>`;
+      const bed = custom.icon ? custom.icon === "bed" : /slaap|bed|sleep/i.test(full);
+      return `<path class="pipe" style="--c:var(--c-sup)" d="${path}"/>${dots(path, num(state(flow)), "var(--c-sup)")}
+        <g class="node zone" style="--c:var(--c-sup)" data-entity="${esc(flow ?? z.state ?? "")}"><rect x="${x}" y="${y}" width="${width}" height="84" rx="14"/>
+        ${width >= 130 ? icon(bed ? ICON.bed : ICON.sofa, x + 24, y + 24, 26) : ""}
+        <text x="${mid}" y="${y + 21}" class="ztitle">${short(title)}</text>
+        <text x="${mid}" y="${y + 37}" class="zname">${short(rest)}</text>
+        <text x="${mid}" y="${y + 60}" class="val">${esc(show(flow, " %"))}</text>
+        <text x="${mid}" y="${y + 76}" class="zname">${esc(known ? mode : "")}</text></g>`;
     }).join("");
 
     const [oda, sup, eta] = ["oda", "sup", "eta"].map((r) => num(state(m.box[r])));
     // only meaningful while heating, with enough temperature difference
     const raw = oda !== null && sup !== null && eta !== null && eta - oda >= 5 ? (sup - oda) / (eta - oda) * 100 : null;
     const eff = raw !== null && raw >= 0 && raw <= 100 ? `${Math.round(raw)} %` : "---";
-    const effBox = cfg.show_efficiency ? `<path class="link" d="M300 84 V178"/><g class="node eff" data-entity="${esc(m.box.sup ?? "")}">
-      <rect x="212" y="4" width="176" height="80" rx="14"/>${icon(ICON.leaf, 240, 44, 36)}
-      <text x="322" y="34" class="zname">${t.eff}</text><text x="322" y="66" class="effval">${eff}</text></g>` : "";
+    const effBox = cfg.show_efficiency ? `<path class="link" d="M${cx} 154 V204"/><g class="node eff" data-entity="${esc(m.box.sup ?? "")}">
+      <rect x="${cx - 58}" y="92" width="116" height="62" rx="12"/>${icon(ICON.leaf, cx - 36, 133, 24)}
+      <text x="${cx}" y="111" class="sub">${t.eff}</text><text x="${cx + 14}" y="143" class="effval">${eff}</text></g>` : "";
 
     const tile = (id, label, value, extra, path, color) => `<div class="tile" data-entity="${esc(id ?? "")}" style="--c:${color}">
-      <svg viewBox="0 0 24 24"><path d="${path}"/></svg><div><span>${label}</span><b>${esc(value)}</b>${extra ? ` <small>(${esc(extra)})</small>` : ""}</div></div>`;
+      <svg viewBox="0 0 24 24"><path d="${path}"/></svg><div><span>${label}</span><b>${esc(value)}</b>${extra ? `<small>${esc(extra)}</small>` : ""}</div></div>`;
     const rpm = (id) => (num(state(id)) === null ? "" : `${num(state(id))} rpm`);
     const tiles = [
       cfg.show_fans && tile(m.box.supfan, t.supfan, show(m.box.supfan, " %"), rpm(m.box.suprpm), ICON.fan, "var(--c-oda)"),
@@ -164,34 +186,29 @@ class DucoBoxAirflowCard extends HTMLElement {
       cfg.show_bypass && m.box.bypass && tile(m.box.bypass, t.bypass, show(m.box.bypass), "", ICON.bypass, "var(--primary-text-color)"),
     ].filter(Boolean).join("");
 
-    const chevrons = (role, x, y, text) => `<text x="${x}" y="${y}" class="chev" style="fill:var(--c-${role})">${text}</text>`;
-    // crossed arrows, cold blue on the left and warm orange on the right
-    const exchanger = `<defs><linearGradient id="hx" gradientUnits="userSpaceOnUse" x1="250" y1="0" x2="350" y2="0">
-        <stop offset=".3" style="stop-color:var(--c-oda)"/><stop offset=".7" style="stop-color:var(--c-sup)"/></linearGradient></defs>
-      <g class="hx" stroke="url(#hx)"><path d="M254 222 H272 C298 222 302 262 328 262 H344"/><path d="M256 262 H272 C298 262 302 222 328 222 H344"/>
-        <path d="M335 213 L346 222 L335 231"/><path d="M265 253 L254 262 L265 271"/></g>`;
-
     this.shadowRoot.innerHTML = `<style>
-      ha-card{padding:12px;overflow:hidden} .flow{width:100%;height:auto;display:block}
+      ha-card{padding:8px;overflow:hidden} .flow{width:100%;max-width:480px;height:auto;display:block;margin:auto}
       .pipe,.link{fill:none;stroke:var(--c,var(--divider-color,#888));stroke-width:3;stroke-linecap:round}
       .node{cursor:pointer;fill:var(--c)} .node>circle,.node>rect{fill:var(--ha-card-background,var(--card-background-color,#fff));stroke:var(--c,var(--divider-color,#888));stroke-width:3}
       .zone>rect{stroke-width:2} .eff{fill:#66d17a} text{fill:var(--primary-text-color);text-anchor:middle;font-family:var(--ha-font-family-body,sans-serif)}
-      .code{font-size:23px;font-weight:700} .val{font-size:22px;font-weight:600} .sub{font-size:13px;fill:var(--secondary-text-color)}
-      .ztitle{font-size:15px;font-weight:700;text-anchor:start} .zone .zname{font-size:12px;text-anchor:start} .zone .val{font-size:17px;text-anchor:start}
-      .zname{font-size:14px;fill:var(--secondary-text-color)} .effval{font-size:28px;font-weight:700;fill:#66d17a}
-      .chev{font-size:24px;font-weight:700;letter-spacing:-2px} .hx{fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
-      .tiles{display:flex;flex-wrap:wrap;margin-top:8px;border:1px solid var(--divider-color,#888);border-radius:14px}
-      .tile{flex:1 1 150px;display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;color:var(--primary-text-color)}
-      .tile svg{width:32px;height:32px;fill:var(--c);flex:none} .tile span{display:block;font-size:13px;color:var(--secondary-text-color)} .tile b{font-size:18px} .tile small{color:var(--secondary-text-color)}
-      .compact .sub,.compact .chev{display:none} .compact .tile{padding:4px 8px} .compact .flow{max-width:440px;margin:auto}
-    </style><ha-card class="${cfg.compact ? "compact" : ""}">
-      <svg class="flow" viewBox="0 ${top} ${zones.length ? 784 : 600} ${bottom - top}">
-        ${Object.entries(PATHS).map(([r, d]) => `<path class="pipe" style="--c:var(--c-${r})" d="${d}"/>${dots(d, speed[r], `var(--c-${r})`)}`).join("")}
-        ${chevrons("oda", 198, 134, "›››")}${chevrons("sup", 402, 134, "›››")}${chevrons("eta", 402, 374, "‹‹‹")}${chevrons("eha", 198, 374, "‹‹‹")}
+      .code{font-size:20px;font-weight:700} .val{font-size:21px;font-weight:600} .sub{font-size:11.5px;fill:var(--secondary-text-color)}
+      .ztitle{font-size:15px;font-weight:700} .zone .zname{font-size:12px} .zone .val{font-size:19px}
+      .zname{font-size:14px;fill:var(--secondary-text-color)} .effval{font-size:24px;font-weight:700;fill:#66d17a}
+      .tiles{display:flex;margin-top:8px;border:1px solid var(--divider-color,#888);border-radius:14px}
+      .tile{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px;cursor:pointer;color:var(--primary-text-color)}
+      .tile svg{width:24px;height:24px;fill:var(--c)} .tile span{display:block;font-size:12px;color:var(--secondary-text-color)} .tile b,.tile small{display:block} .tile b{font-size:18px;color:var(--primary-text-color)} .tile small{font-size:11px;color:var(--secondary-text-color)}
+      .wide .flow{max-width:760px} .wide .tile{flex-direction:row;justify-content:center;gap:10px;text-align:left;padding:10px} .wide .tile svg{width:32px;height:32px} .wide .tile small{display:inline;margin-left:6px;font-size:13px} .wide .tile b{display:inline}
+      .compact .sub{display:none} .compact .tile{padding:4px 8px} .compact .flow{max-width:440px;margin:auto}
+    </style><ha-card class="${wide ? "wide" : ""} ${cfg.compact ? "compact" : ""}">
+      <svg class="flow" viewBox="${view}">
+        <defs><linearGradient id="hx" gradientUnits="userSpaceOnUse" x1="${cx - 56}" y1="0" x2="${cx + 56}" y2="0">
+          <stop offset=".25" style="stop-color:var(--c-oda)"/><stop offset=".75" style="stop-color:var(--c-sup)"/></linearGradient></defs>
+        ${Object.entries(paths(lx, cx, rx)).map(([r, d]) => `<path class="pipe" style="--c:var(--c-${r})" d="${d}"/>${dots(d, speed[r], `var(--c-${r})`)}`).join("")}
         ${effBox}
-        <g class="node" style="--c:var(--c-oda)"><circle cx="300" cy="270" r="92"/></g>${exchanger}
-        <text x="300" y="307" class="code">DucoBox</text><text x="300" y="334" class="code">WTW</text>
-        ${node("oda", 90, 150, ICON.cloud)}${node("sup", 510, 150, ICON.sup)}${node("eha", 90, 390, ICON.cloudout)}${node("eta", 510, 390, ICON.eta).replace("translate(", "translate(1020 0) scale(-1 1) translate(")}
+        <circle cx="${cx}" cy="260" r="56" style="fill:var(--ha-card-background,var(--card-background-color,#fff));stroke:url(#hx);stroke-width:5"/>
+        <text x="${cx}" y="258" class="code">DucoBox</text><text x="${cx}" y="282" class="code">WTW</text>
+        ${node("eha", lx, 160, ICON.cloudout)}${node("eta", rx, 160, ICON.eta).replace("translate(", `translate(${2 * rx} 0) scale(-1 1) translate(`)}
+        ${node("oda", lx, 360, ICON.cloud)}${node("sup", rx, 360, ICON.sup)}
         ${zoneSvg}
       </svg>${tiles ? `<div class="tiles">${tiles}</div>` : ""}</ha-card>`;
     for (const [role, color] of Object.entries(COLORS)) this.style.setProperty(`--c-${role}`, cfg.colors?.[role] ?? color);
