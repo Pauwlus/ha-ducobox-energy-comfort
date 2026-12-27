@@ -41,6 +41,19 @@ class DucoVentilationSelect(CoordinatorEntity, SelectEntity):
         state = str(self.coordinator.data.get(self._node_id, {}).get("state", "")).upper()
         return state if state in VENTILATION_STATES else None
 
+    @property
+    def extra_state_attributes(self):
+        """Node details used by the DucoBox switch card."""
+        info = self.coordinator.data.get(self._node_id, {})
+        settings = (self.coordinator.config.data or {}) if hasattr(self.coordinator, "config") else {}
+        timeout = settings.get(self._node_id, {}).get("ManualTimeout")
+        return {
+            "node": self._node_id,
+            "node_type": str(info.get("devtype", "")).upper(),
+            **{key: info.get(key) for key in ("asso", "cntdwn", "endtime", "actl", "co2", "rh")},
+            "manual_timeout": timeout.get("Val") if isinstance(timeout, dict) else None,  # minutes
+        }
+
     async def async_select_option(self, option: str) -> None:
         try:
             await self.coordinator.client.set_ventilation_state(self._node_id, option)

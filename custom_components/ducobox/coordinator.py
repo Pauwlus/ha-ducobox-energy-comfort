@@ -67,7 +67,7 @@ class DucoCoordinator(DataUpdateCoordinator):
 
 
 CONFIG_INTERVAL = timedelta(minutes=10)
-SETPOINT_NODES = {"UCCO2", "UCRH"}
+CONFIG_NODES = {"BOX", "VLV", "UCCO2", "UCRH"}  # setpoints and ManualTimeout
 
 
 class DucoConfigCoordinator(DataUpdateCoordinator):
@@ -83,7 +83,7 @@ class DucoConfigCoordinator(DataUpdateCoordinator):
         except Exception as err:
             raise UpdateFailed(str(err)) from err
         for node in self.main.nodes:
-            if node["devtype"] in SETPOINT_NODES:
+            if node["devtype"] in CONFIG_NODES:
                 try:
                     data[node["node"]] = await self.main.client.fetch_node_config(node["node"])
                 except Exception as err:

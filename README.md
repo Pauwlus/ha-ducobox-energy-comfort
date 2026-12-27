@@ -14,6 +14,7 @@ On a narrow card, such as on a phone, the layout changes to portrait:
 - **Sensors** for every node, with units, device classes and long-term statistics where applicable.
 - **Ventilation control**: a select entity per node with all eight operating states.
 - **Settings**: filter reset, comfort temperature, bypass, night boost and CO₂/humidity setpoints.
+- **DucoBox Switch Card**: the Duco control switch on your dashboard, with a countdown.
 - **DucoBox Airflow Card**: four airflows, temperatures, heat recovery, fans, bypass and zones. Installed together with the integration.
 - **Local polling** over HTTP. No cloud account is used.
 - One device per node, with area assignment during setup.
@@ -210,6 +211,39 @@ entities:                  # override: oda, sup, eta, eha, supfan, exhfan, suprp
 colors:                    # oda, sup, eta, eha
   oda: "#38a8f5"
 ```
+
+## Switch card
+
+The Duco control switch, linked to one CO₂ or humidity sensor. Add one card per sensor: **Add card → By card → DucoBox Switch Card**.
+
+![Switch cards](docs/images/11-switch-card.png)
+
+The card controls the zone or box the sensor is associated with (`asso`). A CO₂ sensor shows CO₂, a humidity sensor shows humidity.
+
+| Action | Result |
+|---|---|
+| Tap low, medium or high | Temporary level (`MAN1`-`MAN3`), for the node's `ManualTimeout` |
+| Press and hold (about 1 second) | Permanent level (`CNT1`-`CNT3`) |
+| Press and hold low again while permanently low | Away (`EMPT`, whole home) |
+| Tap AUTO | Automatic |
+| Tap any level while permanent, or anything while away | Back to automatic |
+
+Colours: white is automatic or temporary, magenta is permanent, cyan is away. During a temporary level a ring and timer count down. The box reports `cntdwn` only at each poll, so the card counts down in between; `cntdwn` is assumed to be in seconds.
+
+```yaml
+type: custom:ducobox-switch-card
+device_id: abc123        # the CO2 or humidity sensor device
+name: Bedroom            # optional
+language: en             # en or nl
+show_countdown: true
+show_sensor: true
+show_level: true
+allow_away: true
+```
+
+## Releases
+
+`.github/workflows/release.yml` publishes a release `v<version>` whenever the version in `manifest.json` changes on `main`, so Marketplace shows that version number.
 
 ## Updating
 
