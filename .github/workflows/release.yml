@@ -1,10 +1,12 @@
 name: Release
 
-# publishes a release as soon as the version in manifest.json is new
+# publishes a release for a new version in manifest.json, with notes from CHANGELOG.md
 on:
   push:
     branches: [main]
-    paths: [custom_components/ducobox/manifest.json]
+    paths:
+      - custom_components/ducobox/manifest.json
+      - CHANGELOG.md
   workflow_dispatch:
 
 permissions:
@@ -15,13 +17,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Create release for the manifest version
+      - name: Create or update the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="v$(jq -r .version custom_components/ducobox/manifest.json)"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "$tag already exists"
+          version="$(jq -r .version custom_components/ducobox/manifest.json)"
+          tag="v$version"
+          # the lines under "## <version>" up to the next heading
+          awk -v v="$version" '/^## /{found = ($2 == v); next} found' CHANGELOG.md > notes.md || true
+          if grep -q '[^[:space:]]' notes.md; then
+            notes=(--notes-file notes.md)
           else
-            gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+            echo "::warning::CHANGELOG.md has no section for $version"
+            notes=()
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            if [ ${#notes[@]} -gt 0 ]; then gh release edit "$tag" "${notes[@]}"; fi
+          else
+            [ ${#notes[@]} -gt 0 ] || notes=(--generate-notes)
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" "${notes[@]}"
           fi
