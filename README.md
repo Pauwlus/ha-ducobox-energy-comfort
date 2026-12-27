@@ -218,6 +218,10 @@ The Duco control switch, linked to one CO₂ or humidity sensor. Add one card pe
 
 ![Switch cards](docs/images/11-switch-card.png)
 
+With **size: small** the card is about half as large. In a sections dashboard two small cards fit side by side; in other layouts use a horizontal stack.
+
+![Small switch cards](docs/images/12-switch-card-small.png)
+
 The card controls the zone or box the sensor is associated with (`asso`). A CO₂ sensor shows CO₂, a humidity sensor shows humidity.
 
 | Action | Result |
@@ -234,6 +238,7 @@ Colours: white is automatic or temporary, magenta is permanent, cyan is away. Du
 type: custom:ducobox-switch-card
 device_id: abc123        # the CO2 or humidity sensor device
 name: Bedroom            # optional
+size: normal             # normal or small (half size)
 language: en             # en or nl
 show_countdown: true
 show_sensor: true

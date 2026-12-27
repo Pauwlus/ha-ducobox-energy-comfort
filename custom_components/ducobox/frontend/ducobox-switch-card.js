@@ -20,6 +20,7 @@ class DucoBoxSwitchCard extends HTMLElement {
       schema: [
         { name: "device_id", selector: { device: { filter: [{ integration: "ducobox", model: "UCCO2" }, { integration: "ducobox", model: "UCRH" }] } } },
         { name: "name", selector: { text: {} } },
+        { name: "size", selector: { select: { options: ["normal", "small"] } } },
         { name: "language", selector: { select: { options: ["nl", "en"] } } },
         ...["show_countdown", "show_sensor", "show_level", "allow_away"].map(bool),
       ],
@@ -29,13 +30,15 @@ class DucoBoxSwitchCard extends HTMLElement {
   setConfig(config) {
     this._config = { show_countdown: true, show_sensor: true, show_level: true, allow_away: true, ...config };
     this._built = false;
+    this.toggleAttribute("small", this._config.size === "small");
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._hass) this.hass = this._hass;
   }
 
   connectedCallback() { this._tick = setInterval(() => this._countdown(), 1000); }
   disconnectedCallback() { clearInterval(this._tick); clearTimeout(this._press); }
-  getCardSize() { return 6; }
+  getCardSize() { return this._config?.size === "small" ? 3 : 6; }
+  getGridOptions() { return this._config?.size === "small" ? { columns: 6, min_columns: 3 } : { columns: 12, min_columns: 6 }; }
 
   set hass(hass) {
     this._hass = hass;
@@ -74,6 +77,10 @@ class DucoBoxSwitchCard extends HTMLElement {
       .track,.ring{fill:none;stroke-width:5;stroke-linecap:round;display:none} .track{stroke:#333338} .ring{stroke:#fff} .timing .track,.timing .ring{display:inline}
       .state{font-size:21px;font-weight:700;margin-top:14px} .sub{color:var(--secondary-text-color);font-size:13px} .time{font-size:32px;font-weight:700}
       .foot{display:flex;justify-content:space-around;border-top:1px solid var(--divider-color,#888);margin-top:14px;padding-top:12px;font-size:14px}
+      :host([small]){max-width:200px;margin:auto;width:100%}
+      :host([small]) ha-card{padding:8px} :host([small]) svg{max-width:140px} :host([small]) .title{font-size:13px;margin-bottom:6px;text-align:center}
+      :host([small]) .state{font-size:14px;margin-top:6px} :host([small]) .time{font-size:18px} :host([small]) .sub{font-size:11px}
+      :host([small]) .foot{flex-wrap:wrap;gap:2px 8px;margin-top:6px;padding-top:6px;font-size:11px}
       [hidden]{display:none}
     </style><ha-card><div class="title"></div>
       <svg viewBox="0 0 250 250"><rect width="250" height="250" rx="24" fill="#000"/><path d="M125 18 V232 M18 125 H232" stroke="#2c2c30" stroke-width="2"/>${keys}</svg>
