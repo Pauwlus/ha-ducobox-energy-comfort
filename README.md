@@ -18,7 +18,7 @@ The unit in perspective with EHA, ODA, ETA and SUP1/SUP2, temperatures, zone lev
 type: custom:ducobox-unit-card
 orientation: right        # right or left
 zones: auto               # auto, 1 or 2
-# logo: /local/duco-logo.png   # optional, a file in /config/www
+# logo: /local/my-logo.png     # optional, replaces the built-in logo
 # flow_max:               # optional estimate: m³/h at 100 %, from your commissioning report
 #   sup1: 150
 #   sup2: 120
