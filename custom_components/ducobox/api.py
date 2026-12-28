@@ -63,9 +63,21 @@ class DucoClient:
             if '=' in line:
                 k,v = line.split('=',1); data[k.strip()] = v.strip()
         return data
-    async def discover_nodes_by_range(self, start: int = 1, end: int = 100) -> List[Dict[str, Any]]:
+    async def fetch_node_list(self) -> List[int]:
+        """Node numbers known to the box; empty when /nodelist is not supported."""
+        try:
+            async with self._session.get(self._url("nodelist"), timeout=10) as resp:
+                resp.raise_for_status()
+                data = await resp.json(content_type=None)
+            return sorted({int(n) for n in data["nodelist"]})
+        except Exception as ex:
+            _LOGGER.debug("DucoBox: nodelist not available: %s", ex)
+            return []
+    async def discover_nodes(self, start: int = 1, end: int = 100) -> List[Dict[str, Any]]:
+        """Use /nodelist; scan the range only when the box does not offer it."""
+        numbers = await self.fetch_node_list() or range(start, end+1)
         nodes: List[Dict[str, Any]] = []
-        for node in range(start, end+1):
+        for node in numbers:
             try:
                 info = await self.fetch_node_info(node)
             except Exception as ex:

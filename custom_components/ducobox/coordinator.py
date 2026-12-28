@@ -21,7 +21,7 @@ class DucoCoordinator(DataUpdateCoordinator):
     async def _async_setup(self) -> None:
         # fails fast (and lets HA retry) when the box is unreachable
         box_info = await self.client.fetch_box_info()
-        self.nodes = await self.client.discover_nodes_by_range(NODE_RANGE_START, NODE_RANGE_END)
+        self.nodes = await self.client.discover_nodes(NODE_RANGE_START, NODE_RANGE_END)
         if not any(n["devtype"] == "BOX" for n in self.nodes):
             self.nodes.insert(0, {
                 "node": 1,

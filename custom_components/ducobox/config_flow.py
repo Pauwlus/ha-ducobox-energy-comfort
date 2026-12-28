@@ -18,7 +18,7 @@ class DucoBoxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             client = DucoClient(self.hass, host)
             try:
                 await client.fetch_box_info()
-                nodes = await client.discover_nodes_by_range(NODE_RANGE_START, NODE_RANGE_END)
+                nodes = await client.discover_nodes(NODE_RANGE_START, NODE_RANGE_END)
                 self._host = host; self._name = name; self._scan_interval = scan_interval; self._nodes = nodes
                 return await self.async_step_area_mapping()
             except Exception:

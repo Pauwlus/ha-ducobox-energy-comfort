@@ -8,9 +8,30 @@ On a narrow card, such as on a phone, the layout changes to portrait:
 
 <img src="docs/images/10-airflow-card-phone.png" alt="Airflow card on a phone" width="320">
 
+## DucoBox Unit Card
+
+The unit in perspective with EHA, ODA, ETA and SUP1/SUP2, temperatures, zone levels, heat recovery and moving airflow.
+
+![Unit card](docs/images/13-unit-card.svg)
+
+```yaml
+type: custom:ducobox-unit-card
+orientation: right        # right or left
+zones: auto               # auto, 1 or 2
+# logo: /local/duco-logo.png   # optional, a file in /config/www
+# flow_max:               # optional estimate: m³/h at 100 %, from your commissioning report
+#   sup1: 150
+#   sup2: 120
+#   eta: 250
+# flow_entities:          # or your own m³/h sensors (measured values win over the estimate)
+#   sup1: sensor.my_sup1_flow
+```
+
+The estimate is shown with `≈` and assumes airflow is proportional to the percentage: SUP1/SUP2 use the valve level of the zone, ETA uses the box target level. Verify it with an airflow meter. The box reports one supply temperature, so SUP1 and SUP2 show the same value. Zone 1 is the valve with the lowest node number. With one zone the label is `SUP` (config key `sup1`).
+
 ## Features
 
-- **Automatic discovery** of all nodes (1 to 100): box, zones (valves), CO₂ sensors, humidity sensors and other node types.
+- **Automatic discovery** of all nodes (from `/nodelist`, otherwise by scanning 1 to 100): box, zones (valves), CO₂ sensors, humidity sensors and other node types.
 - **Sensors** for every node, with units, device classes and long-term statistics where applicable.
 - **Ventilation control**: a select entity per node with all eight operating states.
 - **Settings**: filter reset, comfort temperature, bypass, night boost and CO₂/humidity setpoints.

@@ -8,7 +8,7 @@ from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN
 
-CARDS = ("ducobox-airflow-card.js", "ducobox-switch-card.js")
+CARDS = ("ducobox-airflow-card.js", "ducobox-switch-card.js", "ducobox-unit-card.js")
 LOADED = "ducobox_cards_loaded"
 
 
