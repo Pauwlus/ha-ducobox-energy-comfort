@@ -2,6 +2,9 @@
 
 Add a section `## <version>` for every new version in `manifest.json`. The release workflow uses it as the release notes.
 
+## 1.0.2
+- Unit card: all five connections are drawn with the same projection as the housing, so the two on the chamfer now sit flat on that face.
+
 ## 1.0.1
 - Switch card: a sensor linked to the whole box now shows the box target level instead of 0 %.
 - Unit card: the logo is part of the drawing; the `logo` option has been removed.
