@@ -151,7 +151,9 @@ class DucoBoxSwitchCard extends HTMLElement {
       if (info.node_type === "UCCO2" && info.co2 != null) foot.push(`${t.co2} ${info.co2} ppm`);
       if (info.node_type === "UCRH" && info.rh != null) foot.push(`${t.rh} ${Math.round(info.rh)} %`);
     }
-    if (this._config.show_level && attr.actl != null) foot.push(`${t.level} ${attr.actl} %`);
+    // the box itself reports actl 0, so show its target level
+    const level = attr.node_type === "BOX" ? attr.trgt ?? attr.actl : attr.actl;
+    if (this._config.show_level && level != null) foot.push(`${t.level} ${level} %`);
     $(".foot").innerHTML = foot.map((f) => `<span>${esc(f)}</span>`).join("");
     $(".foot").hidden = !foot.length;
 

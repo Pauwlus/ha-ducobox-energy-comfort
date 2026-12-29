@@ -31,7 +31,6 @@ class DucoBoxUnitCard extends HTMLElement {
         { name: "zones", selector: { select: { options: ["auto", "1", "2"] } } },
         { name: "language", selector: { select: { options: ["nl", "en"] } } },
         { name: "animation", default: true, selector: { boolean: {} } },
-        { name: "logo", selector: { text: {} } },
       ],
     };
   }
@@ -162,7 +161,7 @@ class DucoBoxUnitCard extends HTMLElement {
 
     // lettering and logo are placed separately so they are never mirrored
     const flaps = [[0, 0], [103, 192]].map(([dx, dy]) => `<text class="flap" transform="matrix(1 ${left ? -0.55 : 0.55} 0 1 ${left ? 649 - dx : 286 + dx} ${(left ? 574 : 533) + dy})">AIR FILTER</text>`).join("");
-    const logo = `<image href="${esc(cfg.logo || LOGO)}" transform="matrix(1 ${left ? -0.6 : 0.6} 0 1 ${left ? 590 : 292} ${left ? 953 : 876})" width="128" height="42"/>`;
+    const logo = `<image href="${LOGO}" transform="matrix(1 ${left ? -0.6 : 0.6} 0 1 ${left ? 590 : 292} ${left ? 953 : 876})" width="128" height="42"/>`;
 
     this.shadowRoot.innerHTML = `<style>
       ha-card{padding:8px;overflow:hidden} svg{width:100%;max-width:640px;height:auto;display:block;margin:auto}

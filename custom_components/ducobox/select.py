@@ -50,7 +50,7 @@ class DucoVentilationSelect(CoordinatorEntity, SelectEntity):
         return {
             "node": self._node_id,
             "node_type": str(info.get("devtype", "")).upper(),
-            **{key: info.get(key) for key in ("asso", "cntdwn", "endtime", "actl", "co2", "rh")},
+            **{key: info.get(key) for key in ("asso", "cntdwn", "endtime", "actl", "trgt", "co2", "rh")},
             "manual_timeout": timeout.get("Val") if isinstance(timeout, dict) else None,  # minutes
         }
 

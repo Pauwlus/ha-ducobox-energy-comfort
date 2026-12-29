@@ -2,6 +2,10 @@
 
 Add a section `## <version>` for every new version in `manifest.json`. The release workflow uses it as the release notes.
 
+## 1.0.1
+- Switch card: a sensor linked to the whole box now shows the box target level instead of 0 %.
+- Unit card: the logo is part of the drawing; the `logo` option has been removed.
+
 ## 0.10.0
 - New DucoBox Unit Card: the unit in perspective with all in- and outlets and moving airflow, for right and left versions, 1 or 2 zones, optional m³/h estimate.
 - Faster setup: nodes are read from `/nodelist`; the scan of 1 to 100 is only used when the box does not offer it.
