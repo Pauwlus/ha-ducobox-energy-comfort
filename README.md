@@ -1,32 +1,12 @@
 # DucoBox Energy Comfort for Home Assistant
 
-A custom integration for DucoBox Energy Comfort heat recovery ventilation units with a Duco Communication Print (local network interface). It reads every node in your Duco system, lets you set the ventilation state, and ships with an animated airflow dashboard card.
+A custom integration for DucoBox Energy Comfort heat recovery ventilation units with a Duco Communication Print (local network interface). It reads every node in your Duco system, lets you set the ventilation state, and ships with three dashboard cards: [airflow](#airflow-card), [unit](#unit-card) and [switch](#switch-card).
 
 ![DucoBox Airflow Card](docs/images/09-airflow-card.png)
 
 On a narrow card, such as on a phone, the layout changes to portrait:
 
 <img src="docs/images/10-airflow-card-phone.png" alt="Airflow card on a phone" width="320">
-
-## DucoBox Unit Card
-
-The unit in perspective with EHA, ODA, ETA and SUP1/SUP2, temperatures, zone levels, heat recovery and moving airflow.
-
-![Unit card](docs/images/13-unit-card.svg)
-
-```yaml
-type: custom:ducobox-unit-card
-orientation: right        # right or left
-zones: auto               # auto, 1 or 2
-# flow_max:               # optional estimate: m³/h at 100 %, from your commissioning report
-#   sup1: 150
-#   sup2: 120
-#   eta: 250
-# flow_entities:          # or your own m³/h sensors (measured values win over the estimate)
-#   sup1: sensor.my_sup1_flow
-```
-
-The estimate is shown with `≈` and assumes airflow is proportional to the percentage: SUP1/SUP2 use the valve level of the zone, ETA uses the box target level. Verify it with an airflow meter. The box reports one supply temperature, so SUP1 and SUP2 show the same value. Zone 1 is the valve with the lowest node number. With one zone the label is `SUP` (config key `sup1`).
 
 ## Features
 
@@ -35,7 +15,9 @@ The estimate is shown with `≈` and assumes airflow is proportional to the perc
 - **Ventilation control**: a select entity per node with all eight operating states.
 - **Settings**: filter reset, comfort temperature, bypass, night boost and CO₂/humidity setpoints.
 - **DucoBox Switch Card**: the Duco control switch on your dashboard, with a countdown.
-- **DucoBox Airflow Card**: four airflows, temperatures, heat recovery, fans, bypass and zones. Installed together with the integration.
+- **DucoBox Airflow Card**: four airflows, temperatures, heat recovery, fans, bypass and zones.
+- **DucoBox Unit Card**: the unit in perspective with all connections, for right and left versions.
+- All cards are installed together with the integration.
 - **Local polling** over HTTP. No cloud account is used.
 - One device per node, with area assignment during setup.
 - Entities become *unavailable* when the box cannot be reached, and setup is retried automatically.
@@ -232,6 +214,55 @@ colors:                    # oda, sup, eta, eha
   oda: "#38a8f5"
 ```
 
+## Unit card
+
+The unit in perspective with EHA, ODA, ETA and SUP1/SUP2 and moving airflow. Add it with **Add card → By card → DucoBox Unit Card**.
+
+![Unit card](docs/images/13-unit-card.svg)
+
+It shows:
+
+- The temperature at every connection and the indicative heat recovery (same formula as the airflow card).
+- For SUP1 and SUP2: zone name, valve level and state. Zone 1 is the valve with the lowest node number.
+- Moving dots; their speed follows the fan percentage (EHA, ODA, ETA) or the valve level (SUP1, SUP2).
+
+The box reports one supply temperature, so SUP1 and SUP2 show the same value. With one zone there is a single supply connection, labelled `SUP`. Click a circle to open its temperature entity.
+
+### Card options
+
+All options are optional. In the visual editor you can set `device_id`, `orientation`, `zones`, `language` and `animation`; the others are YAML only.
+
+```yaml
+type: custom:ducobox-unit-card
+device_id: abc123          # required if you have more than one DucoBox
+orientation: right         # right (default) or left
+zones: auto                # auto, 1 or 2
+language: nl               # en or nl
+animation: true
+zone_names:                # in node order
+  - Downstairs
+  - Bedrooms
+entities:                  # override: oda, sup, eta, eha, supfan, exhfan, level
+  oda: sensor.outdoor_temperature
+colors:                    # oda, sup, eta, eha
+  oda: "#38a8f5"
+```
+
+### Airflow in m³/h
+
+The Duco data read by this integration has no airflow in m³/h. There are two ways to show it:
+
+```yaml
+flow_max:                  # estimate: m³/h at 100 %, from your commissioning report
+  sup1: 150
+  sup2: 120
+  eta: 250
+flow_entities:             # your own sensors in m³/h: oda, eha, eta, sup1, sup2
+  sup1: sensor.my_sup1_flow
+```
+
+An estimate is shown with `≈` and assumes airflow is proportional to the percentage: SUP1/SUP2 use the valve level of the zone, ETA uses the box target level. Verify it with an airflow meter. A sensor in `flow_entities` wins over the estimate. With one zone the key for the supply is `sup1`.
+
 ## Switch card
 
 The Duco control switch, linked to one CO₂ or humidity sensor. Add one card per sensor: **Add card → By card → DucoBox Switch Card**.
@@ -243,6 +274,8 @@ With **size: small** the card is about half as large. In a sections dashboard tw
 ![Small switch cards](docs/images/12-switch-card-small.png)
 
 The card controls the zone or box the sensor is associated with (`asso`). A CO₂ sensor shows CO₂, a humidity sensor shows humidity.
+
+The link is read from the box, so there is nothing to configure. A sensor in a wet room is usually linked to the whole box; the card then controls the box, which drives all zones, and **Level** shows the target level of the box.
 
 | Action | Result |
 |---|---|
@@ -284,7 +317,7 @@ Upgrading from 0.2.x: existing entity IDs are kept. The empty duplicate box devi
 | Cannot connect | Open `http://<host>/boxinfoget` from a computer on the same network |
 | A new node is missing | Reload the integration or restart Home Assistant |
 | Card is not listed | Use the **By card** tab, hard-refresh, or try a private window |
-| *Custom element doesn't exist* | Check that `/ducobox_static/ducobox-airflow-card.js` opens on your Home Assistant address |
+| *Custom element doesn't exist* | Check that the card file, for example `/ducobox_static/ducobox-unit-card.js`, opens on your Home Assistant address |
 | Change host or scan interval | Remove the integration and add it again |
 
 For debug logging, add to `configuration.yaml`:
