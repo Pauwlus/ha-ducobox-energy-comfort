@@ -2,6 +2,9 @@
 
 Add a section `## <version>` for every new version in `manifest.json`. The release workflow uses it as the release notes.
 
+## 1.0.3
+- Unit card: the logo and filter lettering now follow the perspective of the front, on right and left versions.
+
 ## 1.0.2
 - Unit card: all five connections are drawn with the same projection as the housing, so the two on the chamfer now sit flat on that face.
 
